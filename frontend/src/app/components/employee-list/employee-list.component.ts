@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +21,7 @@ export class EmployeeListComponent implements OnInit {
   searchValue = '';
   isSearching = false;
 
-  constructor(private employeeService: EmployeeService) {}
+  constructor(private employeeService: EmployeeService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     this.loadEmployees();
@@ -34,10 +34,12 @@ export class EmployeeListComponent implements OnInit {
       next: (data) => {
         this.employees = data;
         this.loading = false;
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.errorMessage = err.message || 'Failed to load employees.';
         this.loading = false;
+        this.cdr.detectChanges();
       },
     });
   }
@@ -59,10 +61,12 @@ export class EmployeeListComponent implements OnInit {
       next: (data) => {
         this.employees = data;
         this.loading = false;
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.errorMessage = err.message || 'Search failed.';
         this.loading = false;
+        this.cdr.detectChanges();
       },
     });
   }

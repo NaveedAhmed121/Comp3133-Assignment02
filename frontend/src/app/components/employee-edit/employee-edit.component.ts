@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EmployeeService, Employee } from '../../services/employee.service';
@@ -27,7 +27,8 @@ export class EmployeeEditComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private employeeService: EmployeeService,
-    private uploadService: UploadService
+    private uploadService: UploadService,
+    private cdr: ChangeDetectorRef
   ) {
     this.employeeForm = this.fb.group({
       first_name: ['', [Validators.required, Validators.minLength(2)]],
@@ -83,10 +84,12 @@ export class EmployeeEditComponent implements OnInit {
         }
 
         this.loading = false;
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.errorMessage = err.message || 'Failed to load employee.';
         this.loading = false;
+        this.cdr.detectChanges();
       },
     });
   }

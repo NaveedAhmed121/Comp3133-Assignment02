@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
-import { Apollo } from 'apollo-angular';
+import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { map, tap } from 'rxjs/operators';
 import { Observable } from 'rxjs';
-import { LOGIN_QUERY, SIGNUP_MUTATION } from '../graphql.operations';
+import { environment } from '../../environments/environment';
 
 export interface User {
   _id: string;
@@ -15,7 +15,7 @@ export interface User {
 export class AuthService {
   private readonly STORAGE_KEY = 'currentUser';
 
-  constructor(private apollo: Apollo, private router: Router) {}
+  constructor(private http: HttpClient, private router: Router) {}
 
   isLoggedIn(): boolean {
     return !!localStorage.getItem(this.STORAGE_KEY);
@@ -32,37 +32,47 @@ export class AuthService {
   }
 
   login(usernameOrEmail: string, password: string): Observable<User> {
-    return this.apollo
-      .query<{ login: User }>({
-        query: LOGIN_QUERY,
+    const query = `
+      query Login($input: LoginInput!) {
+        login(input: $input) { _id username email }
+      }
+    `;
+    return this.http
+      .post<{ data: { login: User } }>(environment.graphqlUri, {
+        query,
         variables: { input: { usernameOrEmail, password } },
-        fetchPolicy: 'no-cache',
       })
       .pipe(
-        map((result) => result.data!.login),
-        tap((user) => {
-          localStorage.setItem(this.STORAGE_KEY, JSON.stringify(user));
-        })
+        map((res) => {
+          if (!res.data?.login) throw new Error('Invalid credentials');
+          return res.data.login;
+        }),
+        tap((user) => localStorage.setItem(this.STORAGE_KEY, JSON.stringify(user)))
       );
   }
 
   signup(username: string, email: string, password: string): Observable<User> {
-    return this.apollo
-      .mutate<{ signup: User }>({
-        mutation: SIGNUP_MUTATION,
+    const query = `
+      mutation Signup($input: SignupInput!) {
+        signup(input: $input) { _id username email }
+      }
+    `;
+    return this.http
+      .post<{ data: { signup: User } }>(environment.graphqlUri, {
+        query,
         variables: { input: { username, email, password } },
       })
       .pipe(
-        map((result) => result.data!.signup),
-        tap((user) => {
-          localStorage.setItem(this.STORAGE_KEY, JSON.stringify(user));
-        })
+        map((res) => {
+          if (!res.data?.signup) throw new Error('Signup failed');
+          return res.data.signup;
+        }),
+        tap((user) => localStorage.setItem(this.STORAGE_KEY, JSON.stringify(user)))
       );
   }
 
   logout(): void {
     localStorage.removeItem(this.STORAGE_KEY);
-    this.apollo.client.clearStore();
     this.router.navigate(['/login']);
   }
 }

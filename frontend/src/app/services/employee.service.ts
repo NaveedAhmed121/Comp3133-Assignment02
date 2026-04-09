@@ -1,15 +1,15 @@
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs/operators';
 import { Observable } from 'rxjs';
 import {
   GET_ALL_EMPLOYEES,
-  SEARCH_EMPLOYEE_BY_EID,
-  SEARCH_EMPLOYEES_BY_DESIGNATION_OR_DEPARTMENT,
   ADD_EMPLOYEE,
   UPDATE_EMPLOYEE,
   DELETE_EMPLOYEE,
 } from '../graphql.operations';
+import { environment } from '../../environments/environment';
 
 export interface Employee {
   _id: string;
@@ -38,7 +38,7 @@ export interface EmployeeInput {
 
 @Injectable({ providedIn: 'root' })
 export class EmployeeService {
-  constructor(private apollo: Apollo) {}
+  constructor(private apollo: Apollo, private http: HttpClient) {}
 
   getAllEmployees(): Observable<Employee[]> {
     return this.apollo
@@ -51,32 +51,43 @@ export class EmployeeService {
       );
   }
 
+  // Uses HttpClient directly to bypass Apollo watchQuery variable issue
   getEmployeeById(eid: string): Observable<Employee> {
-    return this.apollo
-      .query<{ searchEmployeeByEid: Employee }>({
-        query: SEARCH_EMPLOYEE_BY_EID,
-        variables: { eid },
-        fetchPolicy: 'no-cache',
-      })
-      .pipe(map((result) => result.data!.searchEmployeeByEid));
+    const query = `
+      query SearchEmployeeByEid($eid: ID!) {
+        searchEmployeeByEid(eid: $eid) {
+          _id first_name last_name email gender
+          designation salary date_of_joining department employee_photo
+        }
+      }
+    `;
+    return this.http
+      .post<{ data: { searchEmployeeByEid: Employee } }>(
+        environment.graphqlUri,
+        { query, variables: { eid } }
+      )
+      .pipe(map((res) => res.data.searchEmployeeByEid));
   }
 
+  // Uses HttpClient directly for search
   searchByDesignationOrDepartment(
     designation?: string,
     department?: string
   ): Observable<Employee[]> {
-    return this.apollo
-      .query<{ searchEmployeeByDesignationOrDepartment: Employee[] }>({
-        query: SEARCH_EMPLOYEES_BY_DESIGNATION_OR_DEPARTMENT,
-        variables: { designation: designation ?? null, department: department ?? null },
-        fetchPolicy: 'no-cache',
-      })
-      .pipe(
-        map(
-          (result) =>
-            (result.data?.searchEmployeeByDesignationOrDepartment ?? []) as Employee[]
-        )
-      );
+    const query = `
+      query SearchEmployees($designation: String, $department: String) {
+        searchEmployeeByDesignationOrDepartment(designation: $designation, department: $department) {
+          _id first_name last_name email gender
+          designation salary date_of_joining department employee_photo
+        }
+      }
+    `;
+    return this.http
+      .post<{ data: { searchEmployeeByDesignationOrDepartment: Employee[] } }>(
+        environment.graphqlUri,
+        { query, variables: { designation: designation ?? null, department: department ?? null } }
+      )
+      .pipe(map((res) => res.data.searchEmployeeByDesignationOrDepartment ?? []));
   }
 
   addEmployee(input: EmployeeInput): Observable<Employee> {

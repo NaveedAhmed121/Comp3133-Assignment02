@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe, CurrencyPipe } from '@angular/common';
 import { EmployeeService, Employee } from '../../services/employee.service';
@@ -16,7 +16,8 @@ export class EmployeeViewComponent implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
-    private employeeService: EmployeeService
+    private employeeService: EmployeeService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -31,10 +32,12 @@ export class EmployeeViewComponent implements OnInit {
       next: (data) => {
         this.employee = data;
         this.loading = false;
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.errorMessage = err.message || 'Failed to load employee.';
         this.loading = false;
+        this.cdr.detectChanges();
       },
     });
   }

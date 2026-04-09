@@ -39,6 +39,8 @@ async function startServer() {
     const server = new ApolloServer({
         typeDefs,
         resolvers: [employeeResolvers, userResolvers],
+        introspection: true,
+        plugins: [],
     });
 
     await server.start();
